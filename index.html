@@ -28,6 +28,11 @@ body.store nav,body.store footer,body.store .brand{display:none}body.store main{
 .hero .btn,.st-get{transition:transform .25s cubic-bezier(.34,1.6,.5,1),filter .2s}.btn.press,.hero .btn:active,.st-get:active{transform:scale(.93);filter:brightness(.85)}
 section#download.on{animation:go .45s cubic-bezier(.2,.8,.2,1) both}@keyframes go{from{opacity:0;transform:translateY(32px) scale(.98)}}
 @media(prefers-reduced-motion:reduce){section#download.on{animation:none}.hero .btn,.st-get{transition:none}}
+.ins{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:#000a}
+.ins-card{width:100%;max-width:280px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:30px 20px;border-radius:28px;background:var(--card);font-size:19px}
+.ins-card span{min-height:1.3em;font-size:15px;color:var(--mute)}
+.ball{width:96px;height:96px;border-radius:50%;background:repeating-linear-gradient(90deg,#0a84ff 0 16px,#8cc8ff 16px 32px);box-shadow:inset -18px -14px 26px #0009,inset 10px 8px 18px #fff6;animation:roll .8s linear infinite}
+@keyframes roll{to{background-position:32px 0}}
 </style></head><body><main><div class="brand">PocketForge</div><section id="home" class="on"><div class="hero"><img src="data:image/webp;base64,UklGRuSRAABXRUJQVlA4WAoAAAAQAAAAGgIALwIAQUxQSIIVAAAB8Mf/v/uk/f+dZxYJBAggYS9x4qrinhX3ACcq2im2dc+XC+10dVjF1aXgqlacrQuEat0oWreIW5ZhSQIEMkhy/tASIOE8H+e8VkRMAIJgNy+lUqns/6+Frw/3ViqVSgdE+4VSqdeAEZHv7j6VkpKc8kCn1+l0+ienklNSkr8YMbyZVETrOP/wznMTth7K16jLcW0aNK/+SljW3ZejbTJf/yFLlx1+8rQc17Xu+eFFPZUCWiaRu0VMXHPuwnOTCddTY9bx6Y2l9EsgDOy74rcDT7TVuJ6X/7VpqIJqeYWOWLH6WL4B
 22jOtj4cpXJsOnHGwb9zLdimr00N4WgTJ/btO+bHixo9tv3yP6eFUCVFm6nxh/NLsb2sONzLkRI5+Iya8+MdNbarpqx/OdEfoTRo2MrT+UYLtruFK9pydMez07ytycVGbJ8NFyM4euMRPnf3owpszzNmelMZmWuPT/bf1WF7X74hkLoI3If/sD+zCjeE2hOjxTTFMTRm5c5c3HA+HCemJbLQ8d9eKcANa1aMEw0RuA3ccr7UhBvc7C0tqIcyfP6vz3HDbE5qSTUcOs3a+0CLG2zj/ubUQhI8fNVtPW7QTQcHymmEKHTId6eKq3FDb8meJ6cOHiO+PJtvxkRYMFdGFZw6vLcrz4yJUTXbkRo4d/hg1w0tJkrVXDkVEPr12ZCpxsRZMM8R/hybzjr1xIRJVDVHBnuSNmN/uliOSVU1Vw54krbLr5diki2YL4c6r7ErMnSYcAvmyCDOscuHBwpNmHxVc5zAzanH2kwtJmPVPDmoccEfbsys
 xsRcONcRzqQhU1PVFkzSqjmOMCZuOWLjX+WYtFVz5QAmarU4vciCCbxgniN0icIWpVdiQi+YIwMtUevFl3WY3FVz5XAlbrXkqg4TfcF8OVB5jvriciUm/YK5MoASeY/dpzJhHqia4wRN0i5f/VGIeWLBfDksNZp2rxrzx8J5jnAk8R67rxDzStVMMRDJuqw6ocJ882Y4CMm6rLlXjfmn8UBLAPKYf8+IeWn1gRbQ4zUuqQTzVdP+FqDjPW5/EeaxpgMt4cYzOkmF+W31gRZA4xGdVIB5r2l/C4gRh60txnzYdKAlvAQvvlKF+XH1gZbA4jLotyrMm01JIZDiOmRbtgXzaN18EZhwQV/mYZ79MEYMJLKhp8ox7344QQQiwd88xHz8UYwIPhzG/qHH/PzRBDF0uE5+inn7wxgRaAjaJb7EPP5RjAgwFNMvmDGvfxwjAYuum4sx338YCRSSfhctmP8f8AcJ3y/uYQis3OwLEN4bdBgGdZt8
@@ -180,9 +185,28 @@ PF.style('.blk{border-radius:20px}');
 PF.checker((blocks, ctx) =&gt; {
   return blocks.length &gt; 50 ? ['Очень длинный скрипт'] : [];
 });</pre></section><footer>BySoft, ffclaude75@gmail.com</footer></main><nav><i><b></b></i><a href="#home">Главная</a><a href="#docs">Документы</a><a href="#plugins">Плагины</a></nav><script>/* сюда впиши имя APK, например 'PocketForge.apk' */
-const APK='';
+const APK='PocketForge.apk';
 document.getElementById('st-ic').src=document.querySelector('.hero img').src;
-document.getElementById('st-get').onclick=()=>{if(APK)location.href=APK;else document.getElementById('st-note').textContent='APK скоро появится'};
+const note=t=>document.getElementById('st-note').textContent=t;
+let busy=false;
+document.getElementById('st-get').onclick=async()=>{
+if(busy)return;busy=true;note('');
+const w=document.createElement('div');w.className='ins';
+w.innerHTML='<div class="ins-card" role="status"><div class="ball"></div><b>Установка…</b><span></span></div>';
+document.body.appendChild(w);
+const pc=w.querySelector('span'),start=Date.now();
+try{
+const r=await fetch(APK,{cache:'no-store'});
+if(!r.ok)throw 0;
+const total=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
+for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(total)pc.textContent=Math.min(100,Math.round(got/total*100))+'%'}
+await new Promise(f=>setTimeout(f,Math.max(0,1200-(Date.now()-start))));
+const u=URL.createObjectURL(new Blob(parts,{type:'application/vnd.android.package-archive'})),l=document.createElement('a');
+l.href=u;l.download='PocketForge.apk';document.body.appendChild(l);l.click();l.remove();
+setTimeout(()=>URL.revokeObjectURL(u),60000);
+note('Файл скачан. Открой его, чтобы установить.');
+}catch(e){note('Не получилось скачать. Попробуй ещё раз.')}
+w.remove();busy=false};
 document.querySelector('.hero a[href="#download"]').onclick=e=>{e.preventDefault();const b=e.currentTarget;b.classList.add('press');setTimeout(()=>{b.classList.remove('press');location.hash='download'},180)};
 const show=()=>{const id=document.getElementById(location.hash.slice(1))?location.hash.slice(1):'home';document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==id));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash=='#'+id));document.body.classList.toggle('store',id=='download');scrollTo(0,0)};addEventListener('hashchange',show);show();const bar=document.querySelector('nav i'),links=[...document.querySelectorAll('nav a')];
 const move=()=>{const n=links.findIndex(a=>a.classList.contains('on'));bar.style.transform=`translateX(${n*100}%)`;bar.classList.remove('j');void bar.offsetWidth;bar.classList.add('j')};
