@@ -1,0 +1,62 @@
+// name: Проверка синтаксиса
+let blocks=[],found=[],on=localStorage.getItem('pf_syn_hl')=='1';
+function scan(list,ctx){
+ const out=[],all=ctx.allBlocks.filter(k=>!k.off),add=(i,red,text)=>out.push({i,red,text});
+ const L=list.map((k,i)=>({k,i})).filter(x=>!x.k.off);
+ let hat=false,depth=0,dead=null;
+ L.forEach(({k,i},n)=>{
+  const t=k.t,v=k.v||[],next=(L[n+1]||{}).k,isHat=ctx.isHat(t),opens=ctx.opens(t);
+  if(isHat){hat=true;depth=0;dead=null;
+   if(!next||ctx.isHat(next.t))add(i,false,'Под событием нет ни одного блока');
+  }
+  if(t=='end'){depth=Math.max(0,depth-1);if(dead>depth)dead=null;return}
+  if(t=='else'){if(dead>=depth)dead=null;if(!next||next.t=='end')add(i,false,'Пустая ветка «Иначе»');return}
+  if(!isHat){
+   if(!hat)add(i,true,'Нет блока события «Когда…» сверху, не запустится');
+   else if(dead!==null)add(i,true,'Стоит после «Всегда» или «Остановить», до него не дойдёт');
+  }
+  if(v.some(x=>x==null||String(x).trim()===''))add(i,true,'Пустое значение');
+  if(opens&&(!next||next.t=='end'||next.t=='else'||ctx.isHat(next.t)))add(i,true,t=='forever'?'Пустой блок «Всегда»':t.startsWith('if')?'Пустой блок «Если»':'Внутри блока пусто');
+  if(t=='repeat'&&String(v[0]).trim()!==''&&Number(v[0])<=0)add(i,true,'Повторить 0 раз или меньше: ничего не выполнится');
+  if(['move','chx','chy','turnR','turnL','chsize'].includes(t)&&String(v[0]).trim()==='0')add(i,false,'Значение 0: ничего не изменится');
+  if(t=='wait'&&Number(v[0])<0)add(i,false,'Отрицательное время ожидания');
+  if(t=='send'&&!all.some(b=>b.t=='msg'&&b.v[0]==v[0]))add(i,false,'Сообщение «'+v[0]+'» возможно никто не получит');
+  if(t=='msg'&&!all.some(b=>b.t.startsWith('send')&&b.v[0]==v[0]))add(i,false,'Сообщение «'+v[0]+'» возможно никто не отправит');
+  if(t=='stop'&&dead===null)dead=depth;
+  if(t=='end')return;
+  if(opens)depth++;
+  if(t=='forever'){
+   let d=1,j=n+1;for(;j<L.length&&!ctx.isHat(L[j].k.t);j++){if(ctx.opens(L[j].k.t))d++;else if(L[j].k.t=='end'&&!--d)break}
+   const after=L[j+1];
+   if(after&&!ctx.isHat(after.k.t)&&!['end','else'].includes(after.k.t))add(after.i,true,'Стоит после «Всегда», до него не дойдёт');
+  }
+ });
+ return out;
+}
+function paint(){
+ document.querySelectorAll('#app .blk[data-a="sel"]').forEach(e=>{
+  const f=found.filter(x=>x.i==e.dataset.i);
+  e.classList.toggle('syn-red',on&&f.some(x=>x.red));
+  e.classList.toggle('syn-or',on&&f.length>0&&!f.some(x=>x.red));
+ });
+}
+function open(){
+ const m=document.createElement('div');m.className='syn-win';
+ const draw=()=>{
+  const group=(red,title)=>{const a=found.filter(x=>x.red==red);return a.length?'<h4>'+title+' ('+a.length+')</h4>'+a.map(x=>'<p class="'+(red?'r':'o')+'">Блок '+(x.i+1)+': '+esc(x.text)+'</p>').join(''):''};
+  m.innerHTML='<div class="box"><h3>Проверка скриптов</h3>'+(group(true,'Точно не сработает')+group(false,'Возможно не сработает')||'<p style="text-align:center;font-size:20px;font-weight:700;color:#43a047">Всё хорошо!<br><small>Ошибок в скриптах нет</small></p>')+'<button class="btn gh" data-h>Подсветка: '+(on?'вкл':'выкл')+'</button><button class="btn" data-c>Закрыть</button></div>';
+ };
+ m.onclick=e=>{const b=e.target.closest('button');if(e.target==m||b&&'c' in b.dataset)m.remove();else if(b&&'h' in b.dataset){on=!on;localStorage.setItem('pf_syn_hl',on?'1':'0');paint();draw()}};
+ draw();document.body.appendChild(m);
+}
+PF.style('#app .top .syn-btn{width:38px!important;height:38px!important;flex:none;padding:0;display:flex;align-items:center;justify-content:center;margin:0 6px;border-radius:12px;border:2px solid #fff;background:#2e7d32;color:#fff;font:700 14px/1 sans-serif;box-shadow:0 2px 6px #0006}#app .top .syn-btn:active{transform:scale(.94)}.syn-win{position:fixed;inset:0;z-index:10050;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px}.syn-win .box{background:var(--bg);color:var(--tx);border-radius:18px;padding:16px;width:100%;max-width:420px;max-height:80vh;overflow:auto}.syn-win .r,.syn-win .o{border-left:5px solid #e53935;padding-left:8px}.syn-win .o{border-color:#ff9800}.syn-win button{width:100%;margin-top:8px}#app .blk.syn-red{box-shadow:0 0 0 4px #ff1f1f!important;background:#c62828!important}#app .blk.syn-or{box-shadow:0 0 0 4px #ff9800!important;background:#e67e00!important}');
+PF.checker((list,ctx)=>{
+ found=scan(list,ctx);
+ const top=document.querySelector('#app .top');
+ if(top&&!top.querySelector('.syn-btn')){
+  const b=document.createElement('button');b.className='ib syn-btn';b.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12v4H4zM4 10h7v4H4zM4 16h5v4H4z"/><circle cx="16.5" cy="15.5" r="3.8"/><path d="M19.3 18.3 22 21"/></svg>';b.setAttribute('aria-label','Проверка скриптов');b.onclick=open;
+  top.insertBefore(b,top.lastElementChild);
+ }
+ paint();
+ return [];
+});
