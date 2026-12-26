@@ -1,0 +1,46 @@
+// name: Джойстик 3D
+// Настройки
+const object = 'Куб 1';  // имя 3D объекта, который ходит
+const baseColor = '#ffffff';
+const stickColor = '#2979e8';
+const range = 55;   // на сколько отходит стик
+const speed = 300;  // скорость игрока
+
+if (api.screen.querySelector('.myjoy3')) return;
+const R = Math.max(40, range);
+const base = document.createElement('div');
+const stick = document.createElement('div');
+base.className = 'myjoy3';
+base.style.cssText = `position:absolute;left:24px;bottom:32px;width:${R*2}px;height:${R*2}px;border-radius:50%;background:${baseColor};opacity:.7;touch-action:none;z-index:5`;
+stick.style.cssText = `position:absolute;left:${R-28}px;top:${R-28}px;width:56px;height:56px;border-radius:50%;background:${stickColor};box-shadow:0 2px 8px #0006`;
+base.appendChild(stick);
+api.screen.appendChild(base);
+
+let moving = false;
+let x = 0, y = 0, id = null;
+const move = e => {
+  if (e.pointerId !== id) return;
+  const r = base.getBoundingClientRect();
+  const rot = api.screen.classList.contains('rot'); // экран повёрнут
+  let dx = (rot ? e.clientY - r.top : e.clientX - r.left) - R;
+  let dy = (rot ? r.right - e.clientX : e.clientY - r.top) - R;
+  const k = Math.min(1, range / (Math.hypot(dx, dy) || 1));
+  dx *= k; dy *= k;
+  stick.style.transform = `translate(${dx}px,${dy}px)`;
+  x = dx / range; y = -dy / range;
+};
+const stop = e => {
+  if (e.pointerId !== id) return;
+  id = null; x = y = 0; stick.style.transform = '';
+};
+base.onpointerdown = e => { e.stopPropagation(); id = e.pointerId; base.setPointerCapture(id); move(e); };
+base.onpointermove = move;
+base.onpointerup = base.onpointercancel = stop;
+
+const tick = () => {
+  if (!api.on() || !base.isConnected) { base.remove(); return; }
+  if (x || y) { api.move3(object, x, y, speed); moving = true; }
+  else if (moving) { api.move3(object, 0, 0, 0); moving = false; }
+  requestAnimationFrame(tick);
+};
+requestAnimationFrame(tick);
